@@ -1,4 +1,4 @@
-// Links the service ELF for the JAM instruction set and writes it as a GP v0.7.2 service code
+// Links the service ELF for the JAM instruction set and writes it as a GP v0.8.0 service code
 // blob: E(↕metadata, Y-program), with refine at pc 0 and accumulate at pc 5 (Appendix B).
 use polkavm_common::program::{ProgramBlob, ProgramParts};
 use polkavm_linker::{Config, TargetInstructionSet};
@@ -75,7 +75,7 @@ fn main() {
     program.extend(fixed(code.len() as u64, 4));
     program.extend(code);
 
-    // Formula (9.4) v0.7.2: E(↕m, c), with an empty metadata
+    // GP v0.8.0 accounts.tex:42-45: E(↕m, c), with an empty metadata
     let mut service = natural(0);
     service.extend(program);
     std::fs::write(out_path, &service).expect("write");

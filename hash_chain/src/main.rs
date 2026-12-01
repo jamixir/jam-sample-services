@@ -1,6 +1,6 @@
 // A JAM service whose refine hashes the payload ROUNDS times and whose accumulate stores the result.
-// Everything JAM-specific follows GP v0.7.2: entry points (Appendix B), host calls fetch = 1 and
-// write = 4, and the argument and operand encodings (serialization.tex).
+// Everything JAM-specific follows GP v0.8.0: entry points (Appendix B), host calls fetch = 2 and
+// write = 5, and the argument and operand encodings (serialization.tex).
 #![no_std]
 #![no_main]
 
@@ -10,9 +10,9 @@ pub const ROUNDS: u32 = 1000;
 
 #[polkavm_derive::polkavm_import]
 extern "C" {
-    #[polkavm_import(index = 1)]
+    #[polkavm_import(index = 2)]
     fn fetch(out: u64, offset: u64, len: u64, kind: u64, index: u64) -> u64;
-    #[polkavm_import(index = 4)]
+    #[polkavm_import(index = 5)]
     fn write(key: u64, key_len: u64, value: u64, value_len: u64) -> u64;
 }
 
@@ -50,7 +50,7 @@ fn blake2b_256(data: &[u8]) -> [u8; 32] {
     out
 }
 
-// Formula (B.5) v0.7.2
+// Refine invocation, GP v0.8.0 pvm_invocations.tex:85-86
 // a = E(c, i, s, ↕payload, H(p)); the output is h_ROUNDS with h_0 = payload, h_k+1 = H(h_k)
 #[polkavm_derive::polkavm_export]
 extern "C" fn refine(args: u64, args_len: u64) -> (u64, u64) {
@@ -72,7 +72,7 @@ extern "C" fn refine(args: u64, args_len: u64) -> (u64, u64) {
     }
 }
 
-// Formula (B.9) v0.7.2
+// Accumulate invocation, GP v0.8.0 pvm_invocations.tex:164
 // a = E(t, s, |i|); input 0, fetched with kind 15, is E(0, package, segment root, authorizer,
 // payload hash, gas, O(result), ↕trace); a 32-byte ok result is stored under its payload hash
 // and yielded

@@ -4,32 +4,31 @@ Small JAM services built from the Gray Paper and the polkavm crates only, withou
 They give JAM clients a known blob, a known input and a known result to check refine and
 accumulate end to end.
 
-Work in progress: the services currently target Gray Paper v0.7.2 (polkavm 0.30). The v0.8.0
-port and a full guide come next.
+The services target Gray Paper v0.8.0 (polkavm 0.37). The v0.7.2 versions are at tag
+`gp-0.7.2`.
 
-## Genesis
+## Running on a v0.8.0 node
 
-`chainspecs/tiny.json` is a JIP-4 chain spec for the tiny parameters with the six JIP-5 dev
-validators. Its services:
+There is no v0.8.0 genesis chain spec yet. Install the service at runtime with jamt (tested
+with jamt 0.1.29 on a local network of v0.8.0 nodes):
 
-| Service | Code | Code hash |
-|---|---|---|
-| 0 | `blobs/null_authorizer.pvm` (authorizer only, CC0) | `f8d86b97d65319a078e5840f1614c296a5254217794dcc910e72ca174e3c2e86` |
-| 7 | `blobs/hash_chain.jam` | `de1e859a1732ed5c2680697b74bf72720e32353aedc37462f231d05e8c09932d` |
+    jamt create-service blobs/hash_chain.jam --raw    # prints the new service id, e.g. 00000001
+    jamt transfer 1 1000000000                        # balance for the storage write
+    jamt item 1 "hello jam"
+    jamt inspect storage 1 0xd582eb39b397d24e5d14d935fbc08ffe533ed47fd559ee697c6669e6547ba461
 
-Every core's authorizer pool and queue hold the null authorizer, so any work package that names
-it (code host service 0, empty configuration) is authorized.
+The transfer matters: without enough balance the storage write in accumulate fails and the
+value never appears.
 
-`tools/genesis.exs` regenerates it from a Jamixir checkout, which provides the state encoding:
-
-    cd jamixir && MIX_ENV=test mix run ../jam-sample-services/tools/genesis.exs
+`chainspecs/tiny.json`, `blobs/null_authorizer.pvm` and `tools/genesis.exs` are still the
+v0.7.2 genesis set (service 7 in a JIP-4 tiny chain spec) and do not run on v0.8.0 nodes.
 
 ## hash_chain
 
 - Refine: hashes the payload 1000 times with Blake2b-256 and returns the 32-byte result.
 - Accumulate: stores that result in service storage under the Blake2b-256 hash of the payload.
 
-Check, with the payload `hello jam` sent to service 7:
+Check, with the payload `hello jam`:
 
 | | |
 |---|---|
@@ -37,10 +36,8 @@ Check, with the payload `hello jam` sent to service 7:
 | storage key | `d582eb39b397d24e5d14d935fbc08ffe533ed47fd559ee697c6669e6547ba461` |
 | storage value | the refine output |
 
-With jamt (GP v0.7.2 build) against a node's RPC:
-
-    jamt --rpc ws://127.0.0.1:19800/ws -c 0 item 7 "hello jam"
-    jamt --rpc ws://127.0.0.1:19800/ws inspect storage 7 0xd582eb39b397d24e5d14d935fbc08ffe533ed47fd559ee697c6669e6547ba461
+The refine output and the storage key are the same as at v0.7.2: the service logic did not
+change, only the host-call numbers (fetch = 2, write = 5) and the instruction set.
 
 ## Build
 

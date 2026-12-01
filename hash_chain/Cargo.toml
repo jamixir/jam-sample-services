@@ -9,7 +9,7 @@ name = "hash-chain-service"
 path = "src/main.rs"
 
 [dependencies]
-polkavm-derive = "=0.30.0"
+polkavm-derive = "=0.37.0"
 blake2b_simd = { version = "1.0.2", default-features = false }
 
 [profile.release]
