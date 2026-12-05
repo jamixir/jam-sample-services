@@ -4,13 +4,13 @@ Small JAM services built from the Gray Paper and the polkavm crates only, withou
 They give JAM clients a known blob, a known input and a known result to check refine and
 accumulate end to end.
 
-The services target Gray Paper v0.8.0 (polkavm 0.37). The v0.7.2 versions are at tag
-`gp-0.7.2`.
+The services target Gray Paper v0.8.1 (polkavm 0.37). The v0.8.0 versions are at commit
+`9b8231e` and the v0.7.2 ones at commit `4d6630e`.
 
-## Running on a v0.8.0 node
+## Running on a node
 
-There is no v0.8.0 genesis chain spec yet. Install the service at runtime with jamt (tested
-with jamt 0.1.29 on a local network of v0.8.0 nodes):
+There is no v0.8.1 genesis chain spec yet. Install the service at runtime with jamt (these steps
+were tested with jamt 0.1.29 on a local network of v0.8.0 nodes, with the v0.8.0 blob):
 
     jamt create-service blobs/hash_chain.jam --raw    # prints the new service id, e.g. 00000001
     jamt transfer 1 1000000000                        # balance for the storage write
@@ -21,7 +21,7 @@ The transfer matters: without enough balance the storage write in accumulate fai
 value never appears.
 
 `chainspecs/tiny.json`, `blobs/null_authorizer.pvm` and `tools/genesis.exs` are still the
-v0.7.2 genesis set (service 7 in a JIP-4 tiny chain spec) and do not run on v0.8.0 nodes.
+v0.7.2 genesis set (service 7 in a JIP-4 tiny chain spec) and do not run on v0.8.x nodes.
 
 ## hash_chain
 
@@ -37,7 +37,8 @@ Check, with the payload `hello jam`:
 | storage value | the refine output |
 
 The refine output and the storage key are the same as at v0.7.2: the service logic did not
-change, only the host-call numbers (fetch = 2, write = 5) and the instruction set.
+change, only the host-call numbers (fetch = 2, write = 5) and the instruction set at v0.8.0, and
+at v0.8.1 the write arguments, which now start with the target service (2^64 - 1 for the caller).
 
 ## Build
 

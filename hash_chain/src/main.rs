@@ -1,6 +1,6 @@
 // A JAM service whose refine hashes the payload ROUNDS times and whose accumulate stores the result.
-// Everything JAM-specific follows GP v0.8.0: entry points (Appendix B), host calls fetch = 2 and
-// write = 5, and the argument and operand encodings (serialization.tex).
+// Everything JAM-specific follows GP v0.8.1: entry points (Appendix B), host calls fetch = 2 and
+// write = 5 (section B.5), and the argument and operand encodings (Appendix C).
 #![no_std]
 #![no_main]
 
@@ -8,12 +8,15 @@ use blake2b_simd::Params;
 
 pub const ROUNDS: u32 = 1000;
 
+// write's φ7 value naming the calling service (section B.5.3)
+const SELF: u64 = u64::MAX;
+
 #[polkavm_derive::polkavm_import]
 extern "C" {
     #[polkavm_import(index = 2)]
     fn fetch(out: u64, offset: u64, len: u64, kind: u64, index: u64) -> u64;
     #[polkavm_import(index = 5)]
-    fn write(key: u64, key_len: u64, value: u64, value_len: u64) -> u64;
+    fn write(service: u64, key: u64, key_len: u64, value: u64, value_len: u64) -> u64;
 }
 
 #[panic_handler]
@@ -50,7 +53,7 @@ fn blake2b_256(data: &[u8]) -> [u8; 32] {
     out
 }
 
-// Refine invocation, GP v0.8.0 pvm_invocations.tex:85-86
+// Refine invocation, GP v0.8.1 eq. B.5
 // a = E(c, i, s, ↕payload, H(p)); the output is h_ROUNDS with h_0 = payload, h_k+1 = H(h_k)
 #[polkavm_derive::polkavm_export]
 extern "C" fn refine(args: u64, args_len: u64) -> (u64, u64) {
@@ -72,10 +75,10 @@ extern "C" fn refine(args: u64, args_len: u64) -> (u64, u64) {
     }
 }
 
-// Accumulate invocation, GP v0.8.0 pvm_invocations.tex:164
+// Accumulate invocation, GP v0.8.1 eq. B.9
 // a = E(t, s, |i|); input 0, fetched with kind 15, is E(0, package, segment root, authorizer,
-// payload hash, gas, O(result), ↕trace); a 32-byte ok result is stored under its payload hash
-// and yielded
+// payload hash, gas, O(result), ↕trace) (eq. C.37); a 32-byte ok result is stored in this
+// service's own storage under its payload hash and yielded
 #[polkavm_derive::polkavm_export]
 extern "C" fn accumulate(_args: u64, _args_len: u64) -> (u64, u64) {
     unsafe {
@@ -104,7 +107,7 @@ extern "C" fn accumulate(_args: u64, _args_len: u64) -> (u64, u64) {
 
         core::ptr::copy_nonoverlapping(rest.as_ptr(), core::ptr::addr_of_mut!(OUTPUT) as *mut u8, 32);
         let out = core::ptr::addr_of!(OUTPUT) as u64;
-        write(payload_hash.as_ptr() as u64, 32, out, 32);
+        write(SELF, payload_hash.as_ptr() as u64, 32, out, 32);
         (out, 32)
     }
 }
